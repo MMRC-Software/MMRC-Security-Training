@@ -108,3 +108,15 @@ export const issueRenewedCard = async (req, res) => {
         res.status(400).json({ message: error.message });
     }
 };
+
+// Get renewal requests made by this internal trainer
+export const getMyRenewalRequests = async (req, res) => {
+    try {
+        const requests = await RenewalRequest.find({ requestedBy: req.user._id })
+            .populate('employee', 'firstName lastName email')
+            .sort({ createdAt: -1 });
+        res.json(requests);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};

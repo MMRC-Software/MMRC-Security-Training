@@ -53,9 +53,10 @@ const BulkNominateModal = ({ schedules, onClose, onSuccess }) => {
             const data = await bulkNominate(scheduleId, file);
             setResult(data);
             if (data.results.succeeded > 0) {
-                onSuccess(); // refresh nomination list if needed
+                // Call onSuccess with the count of successful nominations
+                onSuccess(data.results.succeeded);
             }
-        } catch (err) {
+        }  catch (err) {
             const msg = err.response?.data?.message || 'Upload failed. Please try again.';
             setError(msg);
         } finally {

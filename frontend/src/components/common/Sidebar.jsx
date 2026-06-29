@@ -5,7 +5,7 @@ import {
     FaHome, FaBuilding, FaUsers, FaCalendarAlt,
     FaClipboardList, FaCheckCircle, FaShieldAlt, FaIdCard,
     FaFileExcel, FaFileArchive, FaSignOutAlt, FaTimes,
-    FaChalkboardTeacher  // add this import
+    FaChalkboardTeacher, FaSync  // add this import
 } from 'react-icons/fa';
 
 const Sidebar = ({ onClose }) => {
@@ -30,6 +30,7 @@ const Sidebar = ({ onClose }) => {
         { path: '/security', label: 'Security', icon: <FaIdCard />, roles: ['security'] },
         { path: '/reports', label: 'Reports', icon: <FaFileExcel />, roles: ['dept_head', 'nominator'] },
         { path: '/internal-trainers', label: 'Internal Trainers', icon: <FaChalkboardTeacher />, roles: ['dept_head'] },
+        { path: '/renewals', label: 'Renewals', icon: <FaSync />, roles: ['internal_trainer'] },
     ];
 
     return (

@@ -17,6 +17,7 @@ import Safety from './pages/Safety';
 import Security from './pages/Security';
 import Reports from './pages/Reports';
 import InternalTrainers from "./pages/InternalTrainers/index.jsx";
+import Renewals from "./pages/Renewals/index.jsx";
 
 function App() {
   return (
@@ -78,6 +79,14 @@ function App() {
             <Route path="/internal-trainers" element={
               <PrivateRoute allowedRoles={['dept_head']}>
                 <Layout><InternalTrainers /></Layout>
+              </PrivateRoute>
+            } />
+            import Renewals from './pages/Renewals';
+
+            // Inside Routes:
+            <Route path="/renewals" element={
+              <PrivateRoute allowedRoles={['internal_trainer']}>
+                <Layout><Renewals /></Layout>
               </PrivateRoute>
             } />
             <Route path="*" element={<Navigate to="/" />} />

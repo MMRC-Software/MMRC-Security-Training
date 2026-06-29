@@ -1,30 +1,52 @@
 const DepartmentNominationsList = ({ nominations }) => {
-    if (!nominations.length) return <p className="text-gray-500">No approved nominations yet.</p>;
+    if (!nominations.length) {
+        return <p className="text-gray-500 text-center py-4">No nominations found.</p>;
+    }
 
     return (
-        <div className="bg-white shadow overflow-hidden rounded-lg">
-            <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Schedule</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nominator</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Attendance</th>
-                </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                {nominations.map((n) => (
-                    <tr key={n._id}>
-                        <td className="px-6 py-4">{n.employee?.firstName} {n.employee?.lastName}</td>
-                        <td className="px-6 py-4">{n.schedule?.title}</td>
-                        <td className="px-6 py-4">{n.nominatedBy?.name}</td>
-                        <td className="px-6 py-4">{n.status}</td>
-                        <td className="px-6 py-4">{n.attendanceStatus || 'Not marked'}</td>
+        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                    <tr>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Schedule</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nominator</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendance</th>
                     </tr>
-                ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                    {nominations.map((n) => (
+                        <tr key={n._id} className="hover:bg-gray-50 transition">
+                            <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                                {n.employee?.firstName} {n.employee?.lastName}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{n.schedule?.title || '—'}</td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{n.nominatedBy?.name || 'Unknown'}</td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                      n.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                  }`}>
+                    {n.status || 'Pending'}
+                  </span>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                                {n.attendanceStatus ? (
+                                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                        n.attendanceStatus === 'present' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                    }`}>
+                      {n.attendanceStatus}
+                    </span>
+                                ) : (
+                                    <span className="text-gray-400 text-sm">Not marked</span>
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 };

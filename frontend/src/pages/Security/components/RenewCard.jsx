@@ -8,21 +8,68 @@ const RenewCard = ({ card, onClose }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!renewalDate || !validityMonths || !issuingAuthority) {
+            alert('Please fill all fields.');
+            return;
+        }
         await securityService.renewCard(card._id, { renewalDate, validityMonths, issuingAuthority });
         onClose();
     };
 
     return (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white p-6 rounded shadow-lg w-full max-w-md">
-                <h3 className="text-lg font-bold mb-4">Renew Card for {card.name}</h3>
-                <form onSubmit={handleSubmit}>
-                    <input type="date" value={renewalDate} onChange={(e) => setRenewalDate(e.target.value)} className="w-full border p-2 rounded mt-2" required />
-                    <input type="number" value={validityMonths} onChange={(e) => setValidityMonths(Number(e.target.value))} placeholder="Validity (months)" className="w-full border p-2 rounded mt-2" required min="1" />
-                    <input type="text" value={issuingAuthority} onChange={(e) => setIssuingAuthority(e.target.value)} placeholder="Issuing Authority" className="w-full border p-2 rounded mt-2" required />
-                    <div className="flex justify-end space-x-2 mt-4">
-                        <button type="button" onClick={onClose} className="px-4 py-2 border rounded">Cancel</button>
-                        <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded">Renew</button>
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-auto overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-200">
+                    <h3 className="text-xl font-bold text-gray-800">Renew Card</h3>
+                    <p className="text-sm text-gray-500 mt-1">For {card.name}</p>
+                </div>
+                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Renewal Date</label>
+                        <input
+                            type="date"
+                            value={renewalDate}
+                            onChange={(e) => setRenewalDate(e.target.value)}
+                            className="w-full border border-gray-300 rounded-md p-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Validity (months)</label>
+                        <input
+                            type="number"
+                            value={validityMonths}
+                            onChange={(e) => setValidityMonths(Number(e.target.value))}
+                            className="w-full border border-gray-300 rounded-md p-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                            min="1"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Issuing Authority</label>
+                        <input
+                            type="text"
+                            value={issuingAuthority}
+                            onChange={(e) => setIssuingAuthority(e.target.value)}
+                            className="w-full border border-gray-300 rounded-md p-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="e.g., Security Department"
+                            required
+                        />
+                    </div>
+                    <div className="flex justify-end space-x-3 pt-2">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition flex items-center"
+                        >
+                            <span className="mr-1">🔄</span> Renew Card
+                        </button>
                     </div>
                 </form>
             </div>

@@ -107,14 +107,14 @@ const Signup = () => {
                             className="w-full px-4 py-2.5 bg-white/90 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 transition-colors appearance-none"
                         >
                             <option value="dept_head">Department Head</option>
-                            <option value="training">Training Division</option>
+                            <option value="trainer">Training Division</option>
                             <option value="safety">Safety Division</option>
                             <option value="security">Security Division</option>
-                            <option value="employee">Employee</option>
+                            {/*<option value="employee">Employee</option>*/}
                         </select>
                     </div>
 
-                    {formData.role === 'employee' && (
+                    {/*{formData.role === 'employee' && (
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1.5">
                                 Employee ID
@@ -129,7 +129,7 @@ const Signup = () => {
                             />
                             <p className="text-xs text-gray-500 mt-1.5">Must be a valid MongoDB ObjectId.</p>
                         </div>
-                    )}
+                    )}*/}
 
                     <button
                         type="submit"

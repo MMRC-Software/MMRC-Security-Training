@@ -78,48 +78,113 @@ export const deleteSchedule = async (req, res) => {
 // Bulk upload schedules from Excel file
 export const bulkUploadSchedules = async (req, res) => {
     try {
-        // Check if file was uploaded
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
         }
 
-        // Parse the Excel workbook
         const workbook = XLSX.read(req.file.buffer, { type: 'buffer', cellDates: true });
         const sheetName = workbook.SheetNames[0];
         const sheet = workbook.Sheets[sheetName];
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
-        if (rows.length < 3) {
+        console.log('Total rows read:', rows.length);
+        console.log('First 5 rows:', rows.slice(0, 5));
+
+        if (rows.length < 2) {
             return res.status(400).json({ message: 'File must contain at least a header row and one data row' });
         }
 
-        // (Optional) Validate header row – we trust the structure
-        // const headerRow = rows[1];
+        // ---------- 1. Find the header row ----------
+        let headerRowIndex = -1;
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            // Skip empty rows
+            if (row.every(cell => cell === '')) continue;
+            // Check if this row contains the expected column headers
+            const rowStr = row.map(cell => String(cell).toLowerCase().trim());
+            if (rowStr.some(text => text.includes('srno')) &&
+                rowStr.some(text => text.includes('training name')) &&
+                rowStr.some(text => text.includes('start date'))) {
+                headerRowIndex = i;
+                break;
+            }
+        }
+
+        if (headerRowIndex === -1) {
+            return res.status(400).json({ message: 'Could not find header row with Srno, Training Name, and Start Date' });
+        }
+
+        console.log(`Header found at row index ${headerRowIndex}:`, rows[headerRowIndex]);
+
+        // ---------- 2. Build column name → index map ----------
+        const headerRow = rows[headerRowIndex];
+        const colMap = {};
+        headerRow.forEach((cell, idx) => {
+            if (cell && typeof cell === 'string') {
+                const trimmed = cell.trim();
+                // Normalize: collapse spaces, remove non-alphanumeric (except spaces), lowercase
+                const normalized = trimmed
+                    .replace(/\s+/g, ' ')
+                    .replace(/[^a-zA-Z0-9 ]/g, '')
+                    .toLowerCase();
+                colMap[normalized] = idx;
+            }
+        });
+
+        console.log('Column map:', colMap);
+
+        // Helper to get cell value by header name
+        const getCell = (row, headerName) => {
+            const normalizedKey = headerName
+                .replace(/\s+/g, ' ')
+                .replace(/[^a-zA-Z0-9 ]/g, '')
+                .toLowerCase();
+            const idx = colMap[normalizedKey];
+            return idx !== undefined ? row[idx] : '';
+        };
 
         const createdSchedules = [];
         const errors = [];
 
-        // Loop through data rows (starting from index 2, because row 0 is empty? row 1 is header)
-        for (let i = 2; i < rows.length; i++) {
+        // ---------- 3. Process data rows ----------
+        for (let i = headerRowIndex + 1; i < rows.length; i++) {
             const row = rows[i];
-            const srno = row[0] ? row[0].toString().trim() : '';
-            // Stop when Srno is empty
-            if (!srno) break;
+            // Skip completely empty rows
+            if (row.every(cell => cell === '')) continue;
 
-            // Extract fields (adjust indexes if your column order differs)
-            const title = row[1] ? row[1].toString().trim() : '';
-            const startDateVal = row[3]; // could be Date object or string
-            const startTimeVal = row[4] ? row[4].toString().trim() : '';
-            const endDateVal = row[5];
-            const endTimeVal = row[6] ? row[6].toString().trim() : '';
-            const nominationStartDateVal = row[7];
-            const nominationEndDateVal = row[8]; // we treat this as the end date
-            const location = row[10] ? row[10].toString().trim() : '';
-            const coa = parseFloat(row[11]) || 0;
-            const pic = parseFloat(row[12]) || 0;
-            const others = parseFloat(row[13]) || 0;
+            const srno = getCell(row, 'Srno').toString().trim();
+            if (!srno) break; // stop when Srno is empty
 
-            // ---------- Validation ----------
+            const title = getCell(row, 'Training Name').toString().trim();
+            const startDateVal = getCell(row, 'Start Date');
+            const startTimeVal = getCell(row, 'Start Time').toString().trim();
+            const endDateVal = getCell(row, 'End Date');
+            const endTimeVal = getCell(row, 'End Time').toString().trim();
+            const nominationStartDateVal = getCell(row, 'Nomination Start Date');
+            // The header says "Nomination End Time" (not "Nomination End Date")
+            const nominationEndDateVal = getCell(row, 'Nomination End Time') || getCell(row, 'Nomination End Date');
+            const location = getCell(row, 'Location').toString().trim();
+            const coa = parseFloat(getCell(row, 'coa')) || 0;
+            const pic = parseFloat(getCell(row, 'pic')) || 0;
+            const others = parseFloat(getCell(row, 'others')) || 0;
+
+            // Log each row’s extracted data for debugging
+            console.log(`Row ${i+1}:`, {
+                srno,
+                title,
+                startDateVal,
+                startTimeVal,
+                endDateVal,
+                endTimeVal,
+                nominationStartDateVal,
+                nominationEndDateVal,
+                location,
+                coa,
+                pic,
+                others
+            });
+
+            // ---------- Validations (unchanged) ----------
             if (!title) {
                 errors.push({ row: i + 1, message: 'Training Name is required' });
                 continue;
@@ -149,7 +214,7 @@ export const bulkUploadSchedules = async (req, res) => {
                 continue;
             }
 
-            // Helper: combine a date value and a time string into a Date object
+            // ---------- Date parsing (unchanged) ----------
             const combineDateTime = (dateVal, timeStr) => {
                 let date = dateVal instanceof Date ? new Date(dateVal) : new Date(dateVal);
                 if (isNaN(date.getTime())) return null;
@@ -163,7 +228,6 @@ export const bulkUploadSchedules = async (req, res) => {
                         }
                     }
                 } else {
-                    // If no time provided, set to midnight
                     date.setHours(0, 0, 0, 0);
                 }
                 return date;
@@ -171,8 +235,6 @@ export const bulkUploadSchedules = async (req, res) => {
 
             const startDate = combineDateTime(startDateVal, startTimeVal);
             const endDate = combineDateTime(endDateVal, endTimeVal);
-
-            // Nomination dates: no time, so use midnight
             const nominationStartDate = new Date(nominationStartDateVal);
             const nominationEndDate = new Date(nominationEndDateVal);
 
@@ -192,8 +254,6 @@ export const bulkUploadSchedules = async (req, res) => {
                 errors.push({ row: i + 1, message: 'Invalid Nomination End Date' });
                 continue;
             }
-
-            // Ensure logical date ordering
             if (startDate > endDate) {
                 errors.push({ row: i + 1, message: 'Start Date must be before or equal to End Date' });
                 continue;
@@ -203,10 +263,10 @@ export const bulkUploadSchedules = async (req, res) => {
                 continue;
             }
 
-            // Build the schedule document
+            // ---------- Create schedule ----------
             const scheduleData = {
                 title,
-                description: '', // no description in Excel, set empty
+                description: '',
                 startDate,
                 endDate,
                 location,
@@ -216,10 +276,9 @@ export const bulkUploadSchedules = async (req, res) => {
                 nominationStartDate,
                 nominationEndDate,
                 createdBy: req.user._id,
-                status: 'draft', // default
+                status: 'draft',
             };
 
-            // Try to save – collect errors per row
             try {
                 const schedule = await TrainingSchedule.create(scheduleData);
                 createdSchedules.push(schedule);
@@ -228,13 +287,15 @@ export const bulkUploadSchedules = async (req, res) => {
             }
         }
 
-        // Return summary
+        // ---------- Summary ----------
+        console.log(`Created ${createdSchedules.length} schedules, ${errors.length} errors`);
         res.status(201).json({
             message: `Bulk upload completed. ${createdSchedules.length} schedules created, ${errors.length} errors.`,
             createdSchedules,
             errors,
         });
     } catch (error) {
+        console.error('Bulk upload error:', error);
         res.status(500).json({ message: error.message });
     }
 };

@@ -1,4 +1,4 @@
-// Nominate/index.jsx
+// Nominate/index.jsx (modified)
 import { useState, useEffect } from 'react';
 import * as nominationService from '../../services/nominationService';
 import * as trainingService from '../../services/trainingService';
@@ -9,23 +9,50 @@ const Nominate = () => {
     const [schedules, setSchedules] = useState([]);
     const [result, setResult] = useState(null);
     const [showBulkModal, setShowBulkModal] = useState(false);
+    // Toast state
+    const [toast, setToast] = useState({ message: '', type: '' });
 
     useEffect(() => {
         trainingService.getSchedules().then(setSchedules).catch(() => {});
     }, []);
 
+    // Helper to show a toast and auto‑hide after 3.5s
+    const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast({ message: '', type: '' }), 3500);
+    };
+
     const handleNominate = async (data) => {
         try {
             const res = await nominationService.nominateEmployees(data);
             setResult(res);
+            // Also show a toast for manual nomination if needed
+            // showToast('Manual nomination completed successfully!', 'success');
         } catch (err) {
             alert('Nomination failed: ' + err.message);
         }
     };
 
+    // Called when bulk modal finishes successfully
+    const handleBulkSuccess = (succeededCount) => {
+        setShowBulkModal(false);
+        // Show a positive toast with the number of successful nominations
+        showToast(`✅ Bulk nomination completed! ${succeededCount} employee(s) nominated.`, 'success');
+    };
+
     return (
-        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+        <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8 relative">
+            {/* Toast Notification */}
+            {toast.message && (
+                <div className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg text-white text-sm font-medium transition-all duration-300 ease-in-out ${
+                    toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'
+                }`}>
+                    {toast.message}
+                </div>
+            )}
+
             <div className="max-w-5xl mx-auto">
+                {/* ... existing header and content ... */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
                     <div>
                         <h2 className="text-2xl font-bold text-gray-900">Nominate Employees</h2>
@@ -47,26 +74,23 @@ const Nominate = () => {
                 {/* Manual Form */}
                 <NominateForm schedules={schedules} onSubmit={handleNominate} />
 
-                {/* Result Summary */}
+                {/* Result Summary (unchanged) */}
                 {result && (
                     <div className="mt-6 p-6 bg-white rounded-xl shadow-sm border border-gray-200">
                         <h4 className="font-semibold text-gray-900 mb-3">Results Summary</h4>
                         <pre className="text-xs bg-gray-50 p-4 rounded-lg overflow-x-auto text-gray-700 border border-gray-200 font-mono max-h-60 overflow-y-auto">
-              {JSON.stringify(result, null, 2)}
-            </pre>
+                            {JSON.stringify(result, null, 2)}
+                        </pre>
                     </div>
                 )}
             </div>
 
-            {/* Bulk Upload Modal */}
+            {/* Bulk Upload Modal - pass onSuccess with count */}
             {showBulkModal && (
                 <BulkNominateModal
                     schedules={schedules}
                     onClose={() => setShowBulkModal(false)}
-                    onSuccess={() => {
-                        // Optionally refresh the list of nominations (if displayed elsewhere)
-                        setShowBulkModal(false);
-                    }}
+                    onSuccess={handleBulkSuccess}  // now receives succeeded count
                 />
             )}
         </div>

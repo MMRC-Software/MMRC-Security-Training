@@ -1,32 +1,81 @@
-const AttendanceList = ({ nominations, onMark, onUploadPhoto }) => (
-    <div className="bg-white shadow overflow-hidden rounded-lg">
-        <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-            <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Schedule</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Attendance</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-            </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-            {nominations.map((n) => (
-                <tr key={n._id}>
-                    <td className="px-6 py-4">{n.employee?.firstName} {n.employee?.lastName}</td>
-                    <td className="px-6 py-4">{n.schedule?.title}</td>
-                    <td className="px-6 py-4">{n.trainingType}</td>
-                    <td className="px-6 py-4">{n.status}</td>
-                    <td className="px-6 py-4">{n.attendanceStatus || 'Not marked'}</td>
-                    <td className="px-6 py-4 space-x-2">
-                        <button onClick={() => onMark(n)} className="text-blue-600 hover:underline">Mark</button>
-                        <button onClick={() => onUploadPhoto(n)} className="text-green-600 hover:underline">Upload Photo</button>
-                    </td>
+const AttendanceList = ({ nominations, loading, onMark, onUploadPhoto }) => {
+    if (loading) {
+        return (
+            <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+        );
+    }
+
+    if (nominations.length === 0) {
+        return <p className="text-gray-500 text-center py-8">No nominations found.</p>;
+    }
+
+    return (
+        <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Schedule</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendance</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
-            ))}
-            </tbody>
-        </table>
-    </div>
-);
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                {nominations.map((n) => (
+                    <tr key={n._id} className="hover:bg-gray-50 transition">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {n.employee?.firstName} {n.employee?.lastName}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{n.schedule?.title || '—'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                    n.trainingType === 'PIC' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
+                }`}>
+                  {n.trainingType}
+                </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                    n.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                }`}>
+                  {n.status}
+                </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {n.attendanceStatus ? (
+                                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                    n.attendanceStatus === 'present' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                }`}>
+                    {n.attendanceStatus}
+                  </span>
+                            ) : (
+                                <span className="text-gray-400">Not marked</span>
+                            )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <button
+                                onClick={() => onMark(n)}
+                                className="text-blue-600 hover:text-blue-900 hover:underline transition"
+                            >
+                                📝 Mark
+                            </button>
+                            <button
+                                onClick={() => onUploadPhoto(n)}
+                                className="text-green-600 hover:text-green-900 hover:underline transition"
+                            >
+                                📷 Photo
+                            </button>
+                        </td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+        </div>
+    );
+};
+
 export default AttendanceList;
