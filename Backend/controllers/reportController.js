@@ -3,17 +3,11 @@ import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module'; // 1. Import createRequire
+import AdmZip from 'adm-zip'; // The modern, ESM-friendly replacement
 
 import Nomination from '../models/Nomination.js';
 import Employee from '../models/Employee.js';
 import Card from '../models/Card.js';
-
-// 2. Construct the require function
-const require = createRequire(import.meta.url);
-
-// 3. Require archiver just like the old days
-const archiver = require('archiver');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,7 +16,6 @@ const __dirname = path.dirname(__filename);
 const getNominationsForReport = async (user, deptId) => {
     let query = {};
     if (user.role === 'dept_head') {
-        // Get all nominations of employees in that department
         const employees = await Employee.find({ department: deptId }).select('_id');
         const empIds = employees.map(e => e._id);
         query = { employee: { $in: empIds } };
@@ -42,7 +35,7 @@ const getNominationsForReport = async (user, deptId) => {
 export const downloadAttendanceReport = async (req, res) => {
     try {
         const user = req.user;
-        const deptId = user.department; // for dept_head, or for nominator we ignore
+        const deptId = user.department;
         const nominations = await getNominationsForReport(user, deptId);
 
         if (!nominations.length) {
@@ -52,7 +45,6 @@ export const downloadAttendanceReport = async (req, res) => {
         const workbook = new ExcelJS.Workbook();
         workbook.creator = 'Training System';
 
-        // 1. Consolidated sheet
         const wsConsolidated = workbook.addWorksheet('Consolidated');
         wsConsolidated.columns = [
             { header: 'Employee Name', key: 'name', width: 25 },
@@ -62,7 +54,6 @@ export const downloadAttendanceReport = async (req, res) => {
             { header: 'Attendance', key: 'attendance', width: 15 },
         ];
 
-        // 2. Present sheet
         const wsPresent = workbook.addWorksheet('Present');
         wsPresent.columns = [
             { header: 'Employee Name', key: 'name', width: 25 },
@@ -71,7 +62,6 @@ export const downloadAttendanceReport = async (req, res) => {
             { header: 'Nominator', key: 'nominator', width: 20 },
         ];
 
-        // 3. Absent sheet (with red fill)
         const wsAbsent = workbook.addWorksheet('Absent');
         wsAbsent.columns = [
             { header: 'Employee Name', key: 'name', width: 25 },
@@ -102,7 +92,6 @@ export const downloadAttendanceReport = async (req, res) => {
                 wsPresent.addRow(rowData);
             } else if (attendance === 'absent') {
                 const row = wsAbsent.addRow(rowData);
-                // Color cells red
                 row.eachCell(cell => {
                     cell.fill = {
                         type: 'pattern',
@@ -157,21 +146,8 @@ export const downloadCardsZip = async (req, res) => {
             });
         }
 
-        const archive = archiver.create('zip', {
-            zlib: { level: 9 },
-        });
-
-        archive.on('error', (err) => {
-            throw err;
-        });
-
-        res.setHeader('Content-Type', 'application/zip');
-        res.setHeader(
-            'Content-Disposition',
-            'attachment; filename=cards.zip'
-        );
-
-        archive.pipe(res);
+        // Initialize AdmZip cleanly
+        const zip = new AdmZip();
 
         const pdfPromises = nominations.map(
             (nom) =>
@@ -198,9 +174,8 @@ export const downloadCardsZip = async (req, res) => {
                     doc.on('end', () => {
                         const pdfBuffer = Buffer.concat(buffers);
 
-                        archive.append(pdfBuffer, {
-                            name: pdfName,
-                        });
+                        // Add the finished PDF buffer directly into the zip file
+                        zip.addFile(pdfName, pdfBuffer);
 
                         resolve();
                     });
@@ -208,59 +183,37 @@ export const downloadCardsZip = async (req, res) => {
                     doc.on('error', reject);
 
                     // PDF Content
-                    doc.fontSize(20).text('Security Card', {
-                        align: 'center',
-                    });
-
+                    doc.fontSize(20).text('Security Card', { align: 'center' });
                     doc.moveDown();
 
                     doc.fontSize(12);
                     doc.text(`Name: ${card.name}`);
-                    doc.text(
-                        `Contractor: ${card.contractorName || 'N/A'}`
-                    );
+                    doc.text(`Contractor: ${card.contractorName || 'N/A'}`);
                     doc.text(`Job Title: ${card.jobTitle}`);
                     doc.text(`Work Location: ${card.workLocation}`);
-                    doc.text(
-                        `Date of Birth: ${
-                            card.dateOfBirth
-                                ? new Date(card.dateOfBirth).toDateString()
-                                : 'N/A'
-                        }`
-                    );
-                    doc.text(
-                        `Blood Group: ${card.bloodGroup || 'N/A'}`
-                    );
+                    doc.text(`Date of Birth: ${card.dateOfBirth ? new Date(card.dateOfBirth).toDateString() : 'N/A'}`);
+                    doc.text(`Blood Group: ${card.bloodGroup || 'N/A'}`);
                     doc.text(`Contact: ${card.contactNumber}`);
-
-                    doc.text(
-                        `Issued On: ${
-                            card.issuedOn
-                                ? new Date(card.issuedOn).toDateString()
-                                : 'N/A'
-                        }`
-                    );
-
-                    doc.text(
-                        `Validity: ${card.validityMonths || 'N/A'} months`
-                    );
+                    doc.text(`Issued On: ${card.issuedOn ? new Date(card.issuedOn).toDateString() : 'N/A'}`);
+                    doc.text(`Validity: ${card.validityMonths || 'N/A'} months`);
 
                     doc.moveDown();
-
-                    doc.fontSize(10).text(
-                        'Issued by Security Department',
-                        {
-                            align: 'center',
-                        }
-                    );
+                    doc.fontSize(10).text('Issued by Security Department', { align: 'center' });
 
                     doc.end();
                 })
         );
 
+        // Wait for all PDFs to be generated and added to the zip
         await Promise.all(pdfPromises);
 
-        await archive.finalize();
+        // Convert the zip to a single buffer and send it to the client
+        const zipBuffer = zip.toBuffer();
+
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', 'attachment; filename=cards.zip');
+        res.send(zipBuffer);
+
     } catch (error) {
         console.error(error);
 

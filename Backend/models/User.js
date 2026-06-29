@@ -8,7 +8,7 @@ const userSchema = new mongoose.Schema(
         name: { type: String, required: true },
         role: {
             type: String,
-            enum: ['dept_head', 'nominator', 'trainer', 'safety', 'security'],
+            enum: ['dept_head', 'nominator', 'internal_trainer', 'trainer', 'safety', 'security'],
             required: true,
         },
         department: {

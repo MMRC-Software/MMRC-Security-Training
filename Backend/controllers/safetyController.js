@@ -5,20 +5,19 @@ import Employee from '../models/Employee.js';
 export const markAttendance = async (req, res) => {
     try {
         const { nominationId } = req.params;
-        const { attendanceStatus } = req.body; // 'present' or 'absent'
-        if (!['present', 'absent'].includes(attendanceStatus)) {
-            return res.status(400).json({ message: 'Invalid attendance status' });
-        }
-
-        const nomination = await Nomination.findById(nominationId);
+        const { attendanceStatus, marks } = req.body; // marks optional
+        const nomination = await Nomination.findById(nominationId).populate('schedule');
         if (!nomination) return res.status(404).json({ message: 'Nomination not found' });
-
-        // Check that the schedule is in progress or completed? We'll allow anytime.
+        // If trainingType is 'PIC', marks are required
+        if (nomination.trainingType === 'PIC' && (marks === undefined || marks === null)) {
+            return res.status(400).json({ message: 'Marks are required for PIC training' });
+        }
         nomination.attendanceStatus = attendanceStatus;
         nomination.attendanceMarkedBy = req.user._id;
-        nomination.status = attendanceStatus === 'present' ? 'attended' : 'absent';
+        if (nomination.trainingType === 'PIC') {
+            nomination.marks = marks;
+        }
         await nomination.save();
-
         res.json(nomination);
     } catch (error) {
         res.status(400).json({ message: error.message });

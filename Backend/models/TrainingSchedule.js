@@ -7,7 +7,11 @@ const trainingScheduleSchema = new mongoose.Schema(
         startDate: { type: Date, required: true },
         endDate: { type: Date, required: true },
         location: { type: String, required: true },
-        capacity: { type: Number, required: true, min: 1 },
+        // Capacities per type
+        coaCapacity: { type: Number, default: 0 },
+        picCapacity: { type: Number, default: 0 },
+        othersCapacity: { type: Number, default: 0 },
+        // Total capacity = sum of above (optional, can compute)
         nominationStartDate: { type: Date, required: true },
         nominationEndDate: { type: Date, required: true },
         status: {
@@ -15,7 +19,7 @@ const trainingScheduleSchema = new mongoose.Schema(
             enum: ['draft', 'nomination_open', 'nomination_closed', 'in_progress', 'completed', 'cancelled'],
             default: 'draft',
         },
-        createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // trainer
+        createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     },
     { timestamps: true }
 );

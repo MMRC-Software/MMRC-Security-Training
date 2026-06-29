@@ -10,29 +10,35 @@ import {
     approveNominations,
     getDepartmentNominations,
     sendToSecurity,
+    createInternalTrainer,
+    getInternalTrainers,
 } from '../controllers/departmentController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Department CRUD
-router.post('/', protect, authorize('dept_head'), createDepartment);
-router.get('/', protect, authorize('dept_head'), getDepartments);
+// ========== SPECIFIC ROUTES (must come before /:id) ==========
 
 // Nominator management
 router.post('/nominators', protect, authorize('dept_head'), createNominator);
 router.get('/nominators', protect, authorize('dept_head'), getNominators);
 
-// Approve nominations
+// Internal Trainer management
+router.post('/internal-trainers', protect, authorize('dept_head'), createInternalTrainer);
+router.get('/internal-trainers', protect, authorize('dept_head'), getInternalTrainers);
+
+// Approve nominations (bulk)
 router.put('/approve-nominations', protect, authorize('dept_head'), approveNominations);
+
+// Send to security (second approval)
+router.put('/send-to-security', protect, authorize('dept_head'), sendToSecurity);
 
 // Get department nominations
 router.get('/nominations', protect, authorize('dept_head'), getDepartmentNominations);
 
-// Send to security
-router.put('/send-to-security', protect, authorize('dept_head'), sendToSecurity);
-
-// Department CRUD with :id (must be last)
+// ========== DEPARTMENT CRUD (with :id) ==========
+router.post('/', protect, authorize('dept_head'), createDepartment);
+router.get('/', protect, authorize('dept_head'), getDepartments);
 router.get('/:id', protect, authorize('dept_head'), getDepartmentById);
 router.put('/:id', protect, authorize('dept_head'), updateDepartment);
 router.delete('/:id', protect, authorize('dept_head'), deleteDepartment);

@@ -4,6 +4,8 @@ const nominationSchema = new mongoose.Schema(
     {
         employee: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', required: true },
         schedule: { type: mongoose.Schema.Types.ObjectId, ref: 'TrainingSchedule', required: true },
+        trainingType: { type: String, enum: ['COA', 'PIC', 'Others'], required: true },
+        marks: { type: Number, min: 0, max: 100 }, // only for PIC
         nominatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
         approvedByHead: { type: Boolean, default: false },
         approvedAt: { type: Date },

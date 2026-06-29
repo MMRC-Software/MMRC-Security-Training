@@ -12,6 +12,7 @@ import safetyRoutes from './routes/safetyRoutes.js';
 import securityRoutes from './routes/securityRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import errorHandler from './middleware/errorHandler.js';
+import internalTrainerRoutes from "./routes/internalTrainerRoutes.js";
 
 dotenv.config();
 connectDB();
@@ -36,6 +37,7 @@ app.use('/api/trainer', trainerRoutes);
 app.use('/api/safety', safetyRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/internal-trainer', internalTrainerRoutes);
 
 app.use(errorHandler);
 

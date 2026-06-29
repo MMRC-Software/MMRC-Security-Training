@@ -9,3 +9,6 @@ export const getNominators = () => api.get('/department/nominators').then(res =>
 export const approveNominations = (data) => api.put('/department/approve-nominations', data).then(res => res.data);
 export const getDepartmentNominations = () => api.get('/department/nominations').then(res => res.data);
 export const sendToSecurity = (data) => api.put('/department/send-to-security', data).then(res => res.data);
+
+export const createInternalTrainer = (data) => api.post('/department/internal-trainers', data).then(res => res.data);
+export const getInternalTrainers = () => api.get('/department/internal-trainers').then(res => res.data);

@@ -1,9 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+
 import {
     FaHome, FaBuilding, FaUsers, FaCalendarAlt,
     FaClipboardList, FaCheckCircle, FaShieldAlt, FaIdCard,
-    FaFileExcel, FaFileArchive, FaSignOutAlt, FaTimes
+    FaFileExcel, FaFileArchive, FaSignOutAlt, FaTimes,
+    FaChalkboardTeacher  // add this import
 } from 'react-icons/fa';
 
 const Sidebar = ({ onClose }) => {
@@ -27,6 +29,7 @@ const Sidebar = ({ onClose }) => {
         { path: '/safety', label: 'Safety', icon: <FaShieldAlt />, roles: ['safety'] },
         { path: '/security', label: 'Security', icon: <FaIdCard />, roles: ['security'] },
         { path: '/reports', label: 'Reports', icon: <FaFileExcel />, roles: ['dept_head', 'nominator'] },
+        { path: '/internal-trainers', label: 'Internal Trainers', icon: <FaChalkboardTeacher />, roles: ['dept_head'] },
     ];
 
     return (

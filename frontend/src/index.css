@@ -110,6 +110,9 @@ code {
   background: var(--code-bg);
 }*/
 
+/*
 @tailwind base;
 @tailwind components;
-@tailwind utilities;
+@tailwind utilities;*/
+
+@import "tailwindcss";

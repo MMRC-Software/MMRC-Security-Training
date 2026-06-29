@@ -170,6 +170,40 @@ export const getDepartmentNominations = async (req, res) => {
     }
 };
 
+export const createInternalTrainer = async (req, res) => {
+    try {
+        const { email, password, name } = req.body;
+        const deptHead = req.user;
+        if (!deptHead.department) {
+            return res.status(400).json({ message: 'You are not associated with any department' });
+        }
+        const internalTrainer = await User.create({
+            email,
+            password,
+            name,
+            role: 'internal_trainer',
+            department: deptHead.department,
+            createdBy: deptHead._id,
+        });
+        res.status(201).json(internalTrainer);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+};
+// Also getInternalTrainers
+export const getInternalTrainers = async (req, res) => {
+    try {
+        const deptHead = req.user;
+        const trainers = await User.find({
+            role: 'internal_trainer',
+            department: deptHead.department,
+        }).select('-password');
+        res.json(trainers);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 // Department Head sends approved nominations to Security (second approval)
 export const sendToSecurity = async (req, res) => {
     try {
