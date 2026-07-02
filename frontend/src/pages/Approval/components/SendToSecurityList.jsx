@@ -27,7 +27,7 @@ const SendToSecurityList = ({ nominations, onSend }) => {
     };
 
     if (!nominations.length) {
-        return <p className="text-gray-500 text-center py-4">No approved nominations to send.</p>;
+        return <p className="text-gray-500 text-center py-4">No nominations ready to send to security.</p>;
     }
 
     return (
@@ -46,7 +46,9 @@ const SendToSecurityList = ({ nominations, onSend }) => {
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Schedule</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nominator</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marks</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pass/Fail</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendance</th>
                     </tr>
                     </thead>
@@ -65,17 +67,19 @@ const SendToSecurityList = ({ nominations, onSend }) => {
                                 {n.employee?.firstName} {n.employee?.lastName}
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{n.schedule?.title || '—'}</td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{n.nominatedBy?.name || 'Unknown'}</td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">{n.trainingType}</td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                                {n.trainingType === 'PIC' ? (n.marks ?? '—') : '—'}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-sm">
+                                {n.trainingType === 'PIC' ? (
+                                    n.isPassed ? '✅ Passed' : '❌ Failed'
+                                ) : '—'}
+                            </td>
                             <td className="px-4 py-3 whitespace-nowrap">
-                                {n.attendanceStatus ? (
-                                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                        n.attendanceStatus === 'present' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                    }`}>
-                      {n.attendanceStatus}
-                    </span>
-                                ) : (
-                                    <span className="text-gray-400 text-sm">Not marked</span>
-                                )}
+                                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    Present
+                                </span>
                             </td>
                         </tr>
                     ))}

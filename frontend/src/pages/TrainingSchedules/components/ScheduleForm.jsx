@@ -11,6 +11,8 @@ const ScheduleForm = ({ initialData, onClose }) => {
         coaCapacity: 0,
         picCapacity: 0,
         othersCapacity: 0,
+        picTotalMarks: 100,        // <-- new
+        picPassingMarks: 40,       // <-- new
         nominationStartDate: '',
         nominationEndDate: '',
         createdBy: '',
@@ -27,6 +29,8 @@ const ScheduleForm = ({ initialData, onClose }) => {
                 coaCapacity: initialData.coaCapacity || 0,
                 picCapacity: initialData.picCapacity || 0,
                 othersCapacity: initialData.othersCapacity || 0,
+                picTotalMarks: initialData.picTotalMarks || 100,
+                picPassingMarks: initialData.picPassingMarks || 40,
             });
         }
     }, [initialData]);
@@ -41,10 +45,14 @@ const ScheduleForm = ({ initialData, onClose }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        // Validate at least one capacity > 0
         const total = (form.coaCapacity || 0) + (form.picCapacity || 0) + (form.othersCapacity || 0);
         if (total === 0) {
             alert('At least one capacity must be greater than 0');
+            return;
+        }
+        // Validate PIC marks
+        if (form.picTotalMarks <= 0 || form.picPassingMarks < 0 || form.picPassingMarks > form.picTotalMarks) {
+            alert('PIC Passing Marks must be between 0 and PIC Total Marks');
             return;
         }
         if (initialData?._id) {
@@ -131,6 +139,33 @@ const ScheduleForm = ({ initialData, onClose }) => {
                                 name="othersCapacity"
                                 type="number"
                                 value={form.othersCapacity}
+                                onChange={handleChange}
+                                min="0"
+                                className="w-full border p-2 rounded"
+                            />
+                        </div>
+                    </div>
+
+                    <hr className="my-3" />
+                    <h4 className="font-semibold">PIC Exam Settings</h4>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                        <div>
+                            <label className="block text-xs font-medium">Total Marks</label>
+                            <input
+                                name="picTotalMarks"
+                                type="number"
+                                value={form.picTotalMarks}
+                                onChange={handleChange}
+                                min="1"
+                                className="w-full border p-2 rounded"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium">Passing Marks</label>
+                            <input
+                                name="picPassingMarks"
+                                type="number"
+                                value={form.picPassingMarks}
                                 onChange={handleChange}
                                 min="0"
                                 className="w-full border p-2 rounded"

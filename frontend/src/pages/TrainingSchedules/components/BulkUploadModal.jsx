@@ -4,7 +4,7 @@ import {bulkUploadSchedules} from "../../../services/trainingService";
 const BulkUploadModal = ({ onClose, onSuccess }) => {
     const [file, setFile] = useState(null);
     const [uploading, setUploading] = useState(false);
-    const [result, setResult] = useState(null); // { message, createdSchedules, errors }
+    const [result, setResult] = useState(null);
     const [error, setError] = useState('');
 
     const handleFileChange = (e) => {
@@ -31,7 +31,6 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
         try {
             const data = await bulkUploadSchedules(file);
             setResult(data);
-            // Notify parent to refresh schedule list
             if (data.createdSchedules && data.createdSchedules.length > 0) {
                 onSuccess();
             }
@@ -42,7 +41,6 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
         }
     };
 
-    // Close modal after upload result is shown
     const handleClose = () => {
         if (!uploading) {
             onClose();
@@ -57,10 +55,13 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
                 {!result ? (
                     <>
                         <p className="text-sm text-gray-600 mb-4">
-                            Upload an Excel file (.xlsx/.xls) with headers in row 2 and data starting from row 3.
-                            The file must contain columns: Srno, Training Name, Date &amp; Time, Start Date, Start Time,
-                            End Date, End Time, Nomination Start Date, Nomination End Date, Trainer Name, Location,
-                            COA, PIC, Others.
+                            Upload an Excel file (.xlsx/.xls) with a header row (case‑insensitive) containing the following columns:
+                            <br />
+                            <strong>Required:</strong> Srno, Training Name, Start Date, Start Time, End Date, End Time,
+                            Nomination Start Date, Nomination End Date, Location, COA, PIC, Others,
+                            <strong> PIC Total Marks, PIC Passing Marks</strong> (optional, default 100 and 40 if missing).
+                            <br />
+                            <span className="text-xs text-gray-500">The header row is detected automatically by looking for "Srno", "Training Name", and "Start Date".</span>
                         </p>
                         <div className="border-2 border-dashed border-gray-300 rounded-md p-6 text-center">
                             <input
@@ -92,7 +93,6 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
                         </div>
                     </>
                 ) : (
-                    // Show summary after upload
                     <div>
                         <div className={`p-4 rounded-md ${result.errors.length > 0 ? 'bg-yellow-50 border border-yellow-200' : 'bg-green-50 border border-green-200'}`}>
                             <h4 className="font-semibold">Import Summary</h4>

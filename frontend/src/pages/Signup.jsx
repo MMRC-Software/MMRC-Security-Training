@@ -9,7 +9,7 @@ const Signup = () => {
         name: '',
         email: '',
         password: '',
-        role: 'employee',
+        role: '',
         employeeId: '',
     });
     const [error, setError] = useState('');

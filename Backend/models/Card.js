@@ -19,7 +19,9 @@ const cardSchema = new mongoose.Schema(
         issuedOn: { type: Date, default: Date.now },
         validityMonths: { type: Number, required: true },
         renewals: [renewalSchema],
-        issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // security user
+        issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        // NEW: training type (COA, PIC, Others) – for renewal restriction
+        trainingType: { type: String, enum: ['COA', 'PIC', 'Others'], required: true },
     },
     { timestamps: true }
 );

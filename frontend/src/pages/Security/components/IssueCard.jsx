@@ -6,10 +6,10 @@ const IssueCard = ({ nomination, onClose }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!validityMonths || validityMonths < 1) {
+        /*if (!validityMonths || validityMonths < 1) {
             alert('Please enter a valid number of months (minimum 1).');
             return;
-        }
+        }*/
         await securityService.issueCard(nomination._id, { validityMonths });
         onClose();
     };
@@ -34,7 +34,7 @@ const IssueCard = ({ nomination, onClose }) => {
                             onChange={(e) => setValidityMonths(Number(e.target.value))}
                             className="w-full border border-gray-300 rounded-md p-2 focus:ring-blue-500 focus:border-blue-500"
                             required
-                            min="1"
+                            min="0"
                         />
                         <p className="mt-1 text-xs text-gray-500">Enter the number of months the card will be valid.</p>
                     </div>

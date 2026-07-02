@@ -7,13 +7,14 @@ const trainingScheduleSchema = new mongoose.Schema(
         startDate: { type: Date, required: true },
         endDate: { type: Date, required: true },
         location: { type: String, required: true },
-        // Capacities per type
         coaCapacity: { type: Number, default: 0 },
         picCapacity: { type: Number, default: 0 },
         othersCapacity: { type: Number, default: 0 },
-        // Total capacity = sum of above (optional, can compute)
         nominationStartDate: { type: Date, required: true },
         nominationEndDate: { type: Date, required: true },
+        // NEW FIELDS for PIC grading
+        picTotalMarks: { type: Number, default: 100 },
+        picPassingMarks: { type: Number, default: 40 },
         status: {
             type: String,
             enum: ['draft', 'nomination_open', 'nomination_closed', 'in_progress', 'completed', 'cancelled'],

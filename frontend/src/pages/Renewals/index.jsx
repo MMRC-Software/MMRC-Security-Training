@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import * as internalTrainerService from '../../services/internalTrainerService';
-import * as employeeService from '../../services/employeeService';
 import RenewalRequestForm from './components/RenewalRequestForm';
 import RenewalRequestList from './components/RenewalRequestList';
 
@@ -10,13 +9,23 @@ const Renewals = () => {
     const [loading, setLoading] = useState(true);
 
     const fetchEmployees = async () => {
-        const data = await employeeService.getEmployees();
-        setEmployees(data);
+        try {
+            const data = await internalTrainerService.getEmployeesWithCOACards();
+            setEmployees(data);
+        } catch (err) {
+            console.error('Failed to fetch employees with COA cards:', err);
+            setEmployees([]);
+        }
     };
 
     const fetchRequests = async () => {
-        const data = await internalTrainerService.getMyRenewalRequests();
-        setRequests(data);
+        try {
+            const data = await internalTrainerService.getMyRenewalRequests();
+            setRequests(data);
+        } catch (err) {
+            console.error('Failed to fetch renewal requests:', err);
+            setRequests([]);
+        }
     };
 
     const fetchAll = async () => {
@@ -60,7 +69,7 @@ const Renewals = () => {
                 </div>
 
                 <div className="p-6 space-y-8">
-                    {/* Request Form */}
+                    {/* Request Form – now uses employees with COA cards */}
                     <RenewalRequestForm employees={employees} onSuccess={refresh} />
 
                     {/* My Requests List */}
@@ -68,8 +77,8 @@ const Renewals = () => {
                         <h3 className="text-lg font-semibold text-gray-700 mb-3">
                             My Renewal Requests
                             <span className="ml-2 text-sm font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                {requests.length}
-              </span>
+                                {requests.length}
+                            </span>
                         </h3>
                         <RenewalRequestList requests={requests} />
                     </div>

@@ -4,21 +4,16 @@ import Employee from '../models/Employee.js';
 import Nomination from '../models/Nomination.js';
 import TrainingSchedule from '../models/TrainingSchedule.js';
 
-// Department CRUD (only for dept_head? maybe admin)
+// --- Department CRUD (unchanged) ---
 export const createDepartment = async (req, res) => {
     try {
-        // req.user is the authenticated user (must be dept_head)
         const { name } = req.body;
         if (!name) return res.status(400).json({ message: 'Department name is required' });
 
-        // Check if department name already exists (optional)
         const existing = await Department.findOne({ name });
         if (existing) return res.status(400).json({ message: 'Department already exists' });
 
-        // Create the department with the current user as head
         const dept = await Department.create({ name, head: req.user._id });
-
-        // Update the user's department field
         await User.findByIdAndUpdate(req.user._id, { department: dept._id });
 
         res.status(201).json(dept);
@@ -27,19 +22,15 @@ export const createDepartment = async (req, res) => {
     }
 };
 
-// Get all departments (only those where the logged‑in user is the head, or admin)
 export const getDepartments = async (req, res) => {
     try {
-        // If you want only the department(s) belonging to this head:
         const depts = await Department.find({ head: req.user._id });
-        // If you want all departments (e.g., for super admin), remove the filter
         res.json(depts);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// Get a single department by ID – ensure the user is the head
 export const getDepartmentById = async (req, res) => {
     try {
         const dept = await Department.findOne({ _id: req.params.id, head: req.user._id });
@@ -50,7 +41,6 @@ export const getDepartmentById = async (req, res) => {
     }
 };
 
-// Update department – only the head can update
 export const updateDepartment = async (req, res) => {
     try {
         const dept = await Department.findOneAndUpdate(
@@ -65,12 +55,10 @@ export const updateDepartment = async (req, res) => {
     }
 };
 
-// Delete department – only the head can delete
 export const deleteDepartment = async (req, res) => {
     try {
         const dept = await Department.findOneAndDelete({ _id: req.params.id, head: req.user._id });
         if (!dept) return res.status(404).json({ message: 'Department not found or not authorized' });
-        // Optionally, remove department reference from the user
         await User.findByIdAndUpdate(req.user._id, { department: null });
         res.json({ message: 'Department removed' });
     } catch (error) {
@@ -78,18 +66,14 @@ export const deleteDepartment = async (req, res) => {
     }
 };
 
-// Department Head creates a Nominator (user with role 'nominator')
+// --- Create Nominator (by Dept Head) ---
 export const createNominator = async (req, res) => {
     try {
         const { email, password, name } = req.body;
-        const deptHead = req.user; // logged-in user must be dept_head
-
-        // Check if the deptHead belongs to a department
+        const deptHead = req.user;
         if (!deptHead.department) {
             return res.status(400).json({ message: 'You are not associated with any department' });
         }
-
-        // Create nominator
         const nominator = await User.create({
             email,
             password,
@@ -98,14 +82,12 @@ export const createNominator = async (req, res) => {
             department: deptHead.department,
             createdBy: deptHead._id,
         });
-
         res.status(201).json(nominator);
     } catch (error) {
         res.status(400).json({ message: error.message });
     }
 };
 
-// Get all nominators of a department (for dept_head)
 export const getNominators = async (req, res) => {
     try {
         const deptHead = req.user;
@@ -119,57 +101,7 @@ export const getNominators = async (req, res) => {
     }
 };
 
-// Department Head approves a nomination (or multiple)
-export const approveNominations = async (req, res) => {
-    try {
-        const { nominationIds } = req.body; // array of nomination IDs
-        const deptHead = req.user;
-
-        // Ensure these nominations belong to the department
-        const nominations = await Nomination.find({ _id: { $in: nominationIds } })
-            .populate('employee', 'department');
-
-        // Check that all employees belong to the head's department
-        const deptId = deptHead.department.toString();
-        const invalid = nominations.some(n => n.employee.department.toString() !== deptId);
-        if (invalid) {
-            return res.status(403).json({ message: 'You can only approve nominations from your department' });
-        }
-
-        await Nomination.updateMany(
-            { _id: { $in: nominationIds } },
-            { approvedByHead: true, approvedAt: new Date(), status: 'approved' }
-        );
-
-        res.json({ message: 'Nominations approved' });
-    } catch (error) {
-        res.status(400).json({ message: error.message });
-    }
-};
-
-// Get nominations for department head (all nominations for their department)
-export const getDepartmentNominations = async (req, res) => {
-    try {
-        const deptHead = req.user;
-        const deptId = deptHead.department;
-
-        const nominations = await Nomination.find()
-            .populate({
-                path: 'employee',
-                match: { department: deptId },
-                populate: { path: 'department', select: 'name' }
-            })
-            .populate('schedule', 'title startDate endDate')
-            .populate('nominatedBy', 'name email');
-
-        // Filter out nominations where employee is null (not in department)
-        const filtered = nominations.filter(n => n.employee !== null);
-        res.json(filtered);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-};
-
+// --- Create Internal Trainer ---
 export const createInternalTrainer = async (req, res) => {
     try {
         const { email, password, name } = req.body;
@@ -190,7 +122,7 @@ export const createInternalTrainer = async (req, res) => {
         res.status(400).json({ message: error.message });
     }
 };
-// Also getInternalTrainers
+
 export const getInternalTrainers = async (req, res) => {
     try {
         const deptHead = req.user;
@@ -204,7 +136,61 @@ export const getInternalTrainers = async (req, res) => {
     }
 };
 
-// Department Head sends approved nominations to Security (second approval)
+// --- Approve Nominations (only if status = 'nominated') ---
+export const approveNominations = async (req, res) => {
+    try {
+        const { nominationIds } = req.body;
+        const deptHead = req.user;
+
+        const nominations = await Nomination.find({ _id: { $in: nominationIds } })
+            .populate('employee', 'department');
+
+        const deptId = deptHead.department.toString();
+        const invalid = nominations.some(n => n.employee.department.toString() !== deptId);
+        if (invalid) {
+            return res.status(403).json({ message: 'You can only approve nominations from your department' });
+        }
+
+        // Only allow if all are in 'nominated' state
+        const notNominated = nominations.some(n => n.status !== 'nominated');
+        if (notNominated) {
+            return res.status(400).json({ message: 'Some nominations are not in nominated state' });
+        }
+
+        await Nomination.updateMany(
+            { _id: { $in: nominationIds } },
+            { approvedByHead: true, approvedAt: new Date(), status: 'approved' }
+        );
+
+        res.json({ message: 'Nominations approved' });
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+};
+
+// --- Get Department Nominations (all for dept head) ---
+export const getDepartmentNominations = async (req, res) => {
+    try {
+        const deptHead = req.user;
+        const deptId = deptHead.department;
+
+        const nominations = await Nomination.find()
+            .populate({
+                path: 'employee',
+                match: { department: deptId },
+                populate: { path: 'department', select: 'name' }
+            })
+            .populate('schedule', 'title startDate endDate')
+            .populate('nominatedBy', 'name email');
+
+        const filtered = nominations.filter(n => n.employee !== null);
+        res.json(filtered);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// --- Send to Security (only attended and passed) ---
 export const sendToSecurity = async (req, res) => {
     try {
         const { nominationIds } = req.body;
@@ -217,17 +203,22 @@ export const sendToSecurity = async (req, res) => {
         const nominations = await Nomination.find({ _id: { $in: nominationIds } })
             .populate('employee', 'department');
 
-        // Check that all belong to the department
         const deptId = deptHead.department.toString();
         const invalid = nominations.some(n => n.employee.department.toString() !== deptId);
         if (invalid) {
             return res.status(403).json({ message: 'You can only send nominations from your department' });
         }
 
-        // Check that they are approved and not already sent
-        const alreadySent = nominations.some(n => n.sentToSecurity === true);
-        if (alreadySent) {
-            return res.status(400).json({ message: 'Some nominations are already sent to security' });
+        for (const nom of nominations) {
+            if (nom.status !== 'attended') {
+                return res.status(400).json({ message: `Nomination ${nom._id} has not been marked present` });
+            }
+            if (nom.trainingType === 'PIC' && !nom.isPassed) {
+                return res.status(400).json({ message: `Nomination ${nom._id} (PIC) has not passed` });
+            }
+            if (nom.sentToSecurity) {
+                return res.status(400).json({ message: `Nomination ${nom._id} already sent to security` });
+            }
         }
 
         await Nomination.updateMany(
@@ -238,5 +229,37 @@ export const sendToSecurity = async (req, res) => {
         res.json({ message: 'Nominations sent to security successfully' });
     } catch (error) {
         res.status(400).json({ message: error.message });
+    }
+};
+
+// --- NEW: Get Pass/Fail list for Department Head ---
+export const getPassFailNominations = async (req, res) => {
+    try {
+        const deptHead = req.user;
+        const deptId = deptHead.department;
+
+        const nominations = await Nomination.find()
+            .populate({
+                path: 'employee',
+                match: { department: deptId },
+                populate: { path: 'department', select: 'name' }
+            })
+            .populate('schedule', 'title startDate endDate picTotalMarks picPassingMarks')
+            .populate('nominatedBy', 'name');
+
+        const filtered = nominations.filter(n => n.employee !== null);
+
+        const result = filtered.map(n => ({
+            ...n.toObject(),
+            passStatus: n.status === 'attended'
+                ? (n.trainingType === 'PIC'
+                    ? (n.isPassed ? 'Passed' : 'Failed')
+                    : 'Passed (COA)')
+                : (n.status === 'absent' ? 'Absent' : 'Not Marked'),
+        }));
+
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };

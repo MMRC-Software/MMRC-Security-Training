@@ -1,25 +1,30 @@
 import TrainingSchedule from '../models/TrainingSchedule.js';
-
 import XLSX from 'xlsx';
 
-// Create schedule
+// --- Create Schedule ---
 export const createSchedule = async (req, res) => {
     try {
-        const { coaCapacity, picCapacity, othersCapacity, ...rest } = req.body;
-        // Validate at least one capacity > 0
+        const { coaCapacity, picCapacity, othersCapacity, picTotalMarks, picPassingMarks, ...rest } = req.body;
         if ((coaCapacity || 0) + (picCapacity || 0) + (othersCapacity || 0) === 0) {
             return res.status(400).json({ message: 'At least one capacity must be greater than 0' });
         }
-        const scheduleData = { ...rest, coaCapacity, picCapacity, othersCapacity, createdBy: req.user._id };
+        const scheduleData = {
+            ...rest,
+            coaCapacity,
+            picCapacity,
+            othersCapacity,
+            picTotalMarks: picTotalMarks || 100,
+            picPassingMarks: picPassingMarks || 40,
+            createdBy: req.user._id,
+        };
         const schedule = await TrainingSchedule.create(scheduleData);
         res.status(201).json(schedule);
     } catch (error) {
         res.status(400).json({ message: error.message });
     }
 };
-// Similar for updateSchedule – allow updating capacities.
 
-// Get all schedules (for trainer)
+// --- Get all schedules ---
 export const getSchedules = async (req, res) => {
     try {
         const schedules = await TrainingSchedule.find().sort({ startDate: 1 });
@@ -29,12 +34,11 @@ export const getSchedules = async (req, res) => {
     }
 };
 
-// Get schedule by id
+// --- Get schedule by ID ---
 export const getScheduleById = async (req, res) => {
     try {
         const schedule = await TrainingSchedule.findById(req.params.id);
         if (!schedule) return res.status(404).json({ message: 'Schedule not found' });
-        // Ensure trainer owns this schedule
         if (schedule.createdBy.toString() !== req.user._id.toString()) {
             return res.status(403).json({ message: 'Not authorized' });
         }
@@ -44,7 +48,7 @@ export const getScheduleById = async (req, res) => {
     }
 };
 
-// Update schedule
+// --- Update Schedule ---
 export const updateSchedule = async (req, res) => {
     try {
         const schedule = await TrainingSchedule.findById(req.params.id);
@@ -59,7 +63,7 @@ export const updateSchedule = async (req, res) => {
     }
 };
 
-// Delete schedule
+// --- Delete Schedule ---
 export const deleteSchedule = async (req, res) => {
     try {
         const schedule = await TrainingSchedule.findById(req.params.id);
@@ -67,15 +71,14 @@ export const deleteSchedule = async (req, res) => {
         if (schedule.createdBy.toString() !== req.user._id.toString()) {
             return res.status(403).json({ message: 'Not authorized' });
         }
-        await schedule.remove();
+        await schedule.deleteOne();
         res.json({ message: 'Schedule removed' });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-
-// Bulk upload schedules from Excel file
+// --- Bulk Upload Schedules from Excel (with PIC fields) ---
 export const bulkUploadSchedules = async (req, res) => {
     try {
         if (!req.file) {
@@ -87,20 +90,15 @@ export const bulkUploadSchedules = async (req, res) => {
         const sheet = workbook.Sheets[sheetName];
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
-        console.log('Total rows read:', rows.length);
-        console.log('First 5 rows:', rows.slice(0, 5));
-
         if (rows.length < 2) {
             return res.status(400).json({ message: 'File must contain at least a header row and one data row' });
         }
 
-        // ---------- 1. Find the header row ----------
+        // Find the header row (looking for Srno, Training Name, Start Date)
         let headerRowIndex = -1;
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
-            // Skip empty rows
             if (row.every(cell => cell === '')) continue;
-            // Check if this row contains the expected column headers
             const rowStr = row.map(cell => String(cell).toLowerCase().trim());
             if (rowStr.some(text => text.includes('srno')) &&
                 rowStr.some(text => text.includes('training name')) &&
@@ -114,16 +112,11 @@ export const bulkUploadSchedules = async (req, res) => {
             return res.status(400).json({ message: 'Could not find header row with Srno, Training Name, and Start Date' });
         }
 
-        console.log(`Header found at row index ${headerRowIndex}:`, rows[headerRowIndex]);
-
-        // ---------- 2. Build column name → index map ----------
         const headerRow = rows[headerRowIndex];
         const colMap = {};
         headerRow.forEach((cell, idx) => {
             if (cell && typeof cell === 'string') {
-                const trimmed = cell.trim();
-                // Normalize: collapse spaces, remove non-alphanumeric (except spaces), lowercase
-                const normalized = trimmed
+                const normalized = cell.trim()
                     .replace(/\s+/g, ' ')
                     .replace(/[^a-zA-Z0-9 ]/g, '')
                     .toLowerCase();
@@ -131,9 +124,6 @@ export const bulkUploadSchedules = async (req, res) => {
             }
         });
 
-        console.log('Column map:', colMap);
-
-        // Helper to get cell value by header name
         const getCell = (row, headerName) => {
             const normalizedKey = headerName
                 .replace(/\s+/g, ' ')
@@ -146,14 +136,12 @@ export const bulkUploadSchedules = async (req, res) => {
         const createdSchedules = [];
         const errors = [];
 
-        // ---------- 3. Process data rows ----------
         for (let i = headerRowIndex + 1; i < rows.length; i++) {
             const row = rows[i];
-            // Skip completely empty rows
             if (row.every(cell => cell === '')) continue;
 
             const srno = getCell(row, 'Srno').toString().trim();
-            if (!srno) break; // stop when Srno is empty
+            if (!srno) break;
 
             const title = getCell(row, 'Training Name').toString().trim();
             const startDateVal = getCell(row, 'Start Date');
@@ -161,30 +149,15 @@ export const bulkUploadSchedules = async (req, res) => {
             const endDateVal = getCell(row, 'End Date');
             const endTimeVal = getCell(row, 'End Time').toString().trim();
             const nominationStartDateVal = getCell(row, 'Nomination Start Date');
-            // The header says "Nomination End Time" (not "Nomination End Date")
             const nominationEndDateVal = getCell(row, 'Nomination End Time') || getCell(row, 'Nomination End Date');
             const location = getCell(row, 'Location').toString().trim();
             const coa = parseFloat(getCell(row, 'coa')) || 0;
             const pic = parseFloat(getCell(row, 'pic')) || 0;
             const others = parseFloat(getCell(row, 'others')) || 0;
+            const picTotalMarks = parseFloat(getCell(row, 'PIC Total Marks')) || 100;
+            const picPassingMarks = parseFloat(getCell(row, 'PIC Passing Marks')) || 40;
 
-            // Log each row’s extracted data for debugging
-            console.log(`Row ${i+1}:`, {
-                srno,
-                title,
-                startDateVal,
-                startTimeVal,
-                endDateVal,
-                endTimeVal,
-                nominationStartDateVal,
-                nominationEndDateVal,
-                location,
-                coa,
-                pic,
-                others
-            });
-
-            // ---------- Validations (unchanged) ----------
+            // Validations
             if (!title) {
                 errors.push({ row: i + 1, message: 'Training Name is required' });
                 continue;
@@ -214,7 +187,7 @@ export const bulkUploadSchedules = async (req, res) => {
                 continue;
             }
 
-            // ---------- Date parsing (unchanged) ----------
+            // Combine date and time
             const combineDateTime = (dateVal, timeStr) => {
                 let date = dateVal instanceof Date ? new Date(dateVal) : new Date(dateVal);
                 if (isNaN(date.getTime())) return null;
@@ -263,7 +236,7 @@ export const bulkUploadSchedules = async (req, res) => {
                 continue;
             }
 
-            // ---------- Create schedule ----------
+            // Create schedule
             const scheduleData = {
                 title,
                 description: '',
@@ -275,6 +248,8 @@ export const bulkUploadSchedules = async (req, res) => {
                 othersCapacity: others,
                 nominationStartDate,
                 nominationEndDate,
+                picTotalMarks,
+                picPassingMarks,
                 createdBy: req.user._id,
                 status: 'draft',
             };
@@ -287,8 +262,6 @@ export const bulkUploadSchedules = async (req, res) => {
             }
         }
 
-        // ---------- Summary ----------
-        console.log(`Created ${createdSchedules.length} schedules, ${errors.length} errors`);
         res.status(201).json({
             message: `Bulk upload completed. ${createdSchedules.length} schedules created, ${errors.length} errors.`,
             createdSchedules,

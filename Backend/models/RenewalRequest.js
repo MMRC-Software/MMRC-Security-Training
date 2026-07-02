@@ -7,10 +7,11 @@ const renewalRequestSchema = new mongoose.Schema(
         validityMonths: { type: Number, required: true },
         status: {
             type: String,
-            enum: ['pending', 'verified_by_safety', 'card_issued', 'rejected'],
+            enum: ['pending', 'approved_by_head', 'card_issued', 'rejected'],
             default: 'pending',
         },
-        verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // safety
+        approvedByHead: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // dept_head
+        approvedAt: { type: Date },
         issuedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // security
         remarks: String,
     },

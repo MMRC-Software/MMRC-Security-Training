@@ -5,11 +5,11 @@ const nominationSchema = new mongoose.Schema(
         employee: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', required: true },
         schedule: { type: mongoose.Schema.Types.ObjectId, ref: 'TrainingSchedule', required: true },
         trainingType: { type: String, enum: ['COA', 'PIC', 'Others'], required: true },
-        marks: { type: Number, min: 0, max: 100 }, // only for PIC
+        marks: { type: Number, min: 0, max: 100 },
         nominatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
         approvedByHead: { type: Boolean, default: false },
         approvedAt: { type: Date },
-        sentToSecurity: { type: Boolean, default: false }, // new field
+        sentToSecurity: { type: Boolean, default: false },
         status: {
             type: String,
             enum: ['nominated', 'approved', 'attended', 'absent', 'ready_for_card', 'card_issued', 'correction_requested'],
@@ -27,6 +27,8 @@ const nominationSchema = new mongoose.Schema(
         },
         cardIssued: { type: Boolean, default: false },
         cardId: { type: mongoose.Schema.Types.ObjectId, ref: 'Card' },
+        // NEW: pass/fail flag
+        isPassed: { type: Boolean, default: false },
     },
     { timestamps: true }
 );

@@ -1,16 +1,14 @@
 import api from './api';
 
-// Internal Trainer requests renewal
+// Internal Trainer
 export const requestRenewal = (data) => api.post('/internal-trainer/renewal-request', data).then(res => res.data);
-
-// Get my renewal requests
 export const getMyRenewalRequests = () => api.get('/internal-trainer/my-requests').then(res => res.data);
+export const getEmployeesWithCOACards = () => api.get('/internal-trainer/employees-with-cards').then(res => res.data);
 
-// Safety: get pending renewals
-export const getPendingRenewals = () => api.get('/internal-trainer/pending-renewals').then(res => res.data);
+// Department Head
+export const getPendingRenewalsForHead = () => api.get('/internal-trainer/pending-head').then(res => res.data);
+export const approveRenewal = (id, data) => api.put(`/internal-trainer/approve/${id}`, data).then(res => res.data);
 
-// Safety: verify renewal
-export const verifyRenewal = (id, data) => api.put(`/internal-trainer/verify-renewal/${id}`, data).then(res => res.data);
-
-// Security: issue renewed card
+// Security
+export const getApprovedRenewals = () => api.get('/internal-trainer/approved').then(res => res.data);
 export const issueRenewedCard = (id) => api.put(`/internal-trainer/issue-renewed-card/${id}`).then(res => res.data);

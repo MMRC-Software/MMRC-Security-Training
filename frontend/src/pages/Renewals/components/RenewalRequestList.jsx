@@ -3,22 +3,21 @@ const RenewalRequestList = ({ requests }) => {
         return <p className="text-gray-500 text-center py-4">No renewal requests yet.</p>;
     }
 
-    // Sort by newest first
     const sorted = [...requests].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     const getStatusBadge = (status) => {
         const config = {
             pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: '⏳', label: 'Pending' },
-            verified_by_safety: { bg: 'bg-green-100', text: 'text-green-800', icon: '✅', label: 'Verified by Safety' },
-            card_issued: { bg: 'bg-blue-100', text: 'text-blue-800', icon: '🪪', label: 'Card Issued' },
+            approved_by_head: { bg: 'bg-blue-100', text: 'text-blue-800', icon: '✅', label: 'Approved by Head' },
+            card_issued: { bg: 'bg-green-100', text: 'text-green-800', icon: '🪪', label: 'Card Issued' },
             rejected: { bg: 'bg-red-100', text: 'text-red-800', icon: '❌', label: 'Rejected' },
         };
-        const cfg = config[status] || { bg: 'bg-gray-100', text: 'text-gray-800', icon: '🔹', label: status };
+        const cfg = config[status] || { bg: 'bg-gray-100', text: 'text-gray-800', icon: '🔹', label: status.replace(/_/g, ' ') };
         return (
             <span className={`px-2 py-0.5 inline-flex items-center text-xs leading-5 font-semibold rounded-full ${cfg.bg} ${cfg.text}`}>
-        <span className="mr-1">{cfg.icon}</span>
+                <span className="mr-1">{cfg.icon}</span>
                 {cfg.label}
-      </span>
+            </span>
         );
     };
 

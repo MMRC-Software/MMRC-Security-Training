@@ -19,6 +19,7 @@ const ScheduleList = ({ schedules, onEdit, onDelete }) => {
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Capacities</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PIC Marks</th>  {/* new */}
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nomination</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -32,30 +33,33 @@ const ScheduleList = ({ schedules, onEdit, onDelete }) => {
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{new Date(s.endDate).toLocaleString()}</td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{s.location}</td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 mr-1">
-                    COA {s.coaCapacity || 0}
-                  </span>
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 mr-1">
+                                    COA {s.coaCapacity || 0}
+                                </span>
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 mr-1">
-                    PIC {s.picCapacity || 0}
-                  </span>
+                                    PIC {s.picCapacity || 0}
+                                </span>
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                    Others {s.othersCapacity || 0}
-                  </span>
+                                    Others {s.othersCapacity || 0}
+                                </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                                Total: {s.picTotalMarks || 100}, Pass: {s.picPassingMarks || 40}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                                 {new Date(s.nominationStartDate).toLocaleString()} – {new Date(s.nominationEndDate).toLocaleString()}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      s.status === 'draft' ? 'bg-gray-100 text-gray-800' :
-                          s.status === 'nomination_open' ? 'bg-green-100 text-green-800' :
-                              s.status === 'nomination_closed' ? 'bg-yellow-100 text-yellow-800' :
-                                  s.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                                      s.status === 'completed' ? 'bg-purple-100 text-purple-800' :
-                                          'bg-red-100 text-red-800'
-                  }`}>
-                    {s.status.replace('_', ' ')}
-                  </span>
+                                <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                    s.status === 'draft' ? 'bg-gray-100 text-gray-800' :
+                                        s.status === 'nomination_open' ? 'bg-green-100 text-green-800' :
+                                            s.status === 'nomination_closed' ? 'bg-yellow-100 text-yellow-800' :
+                                                s.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                                                    s.status === 'completed' ? 'bg-purple-100 text-purple-800' :
+                                                        'bg-red-100 text-red-800'
+                                }`}>
+                                    {s.status.replace('_', ' ')}
+                                </span>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                                 <button onClick={() => onEdit(s)} className="text-blue-600 hover:text-blue-900 transition-colors">
