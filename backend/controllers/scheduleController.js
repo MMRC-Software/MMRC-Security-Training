@@ -32,12 +32,12 @@ export const createSchedule = async (req, res) => {
 export const bulkCreateSchedule = async (req, res) => {
     try {
         const { type, schedules } = req.body;
-        // schedules is an array mimicking the rows starting from Row 3
 
         const bulkData = schedules.map(sch => ({
             ...sch,
-            nominationStartDate: new Date(), // Set as current date per requirement
-            type
+            nominationStartDate: new Date(),
+            // Use per-row type if provided, else fallback to the batch type
+            type: sch.type || type
         }));
 
         const createdSchedules = await Schedule.insertMany(bulkData);
