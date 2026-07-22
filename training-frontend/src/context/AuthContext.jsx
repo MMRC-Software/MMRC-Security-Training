@@ -12,7 +12,12 @@ export const AuthProvider = ({ children }) => {
         const storedUser = localStorage.getItem('user');
         const token = localStorage.getItem('token');
         if (storedUser && token) {
-            setUser(JSON.parse(storedUser));
+            try {
+                setUser(JSON.parse(storedUser));
+            } catch {
+                localStorage.removeItem('user');
+                localStorage.removeItem('token');
+            }
         }
         setLoading(false);
     }, []);
@@ -22,15 +27,26 @@ export const AuthProvider = ({ children }) => {
             const response = await api.post('/auth/login', { email, password });
             const { user: userData, token } = response.data.data;
 
+            if (!token) {
+                throw new Error('Authentication failed: no token received');
+            }
+
             localStorage.setItem('token', token);
             localStorage.setItem('user', JSON.stringify(userData));
             setUser(userData);
             toast.success(`Welcome back, ${userData.role}!`);
             return userData;
         } catch (error) {
-            const errorMsg = error.response?.data?.errors?.[0] || 'Login failed';
+            // Extract the actual error message from the backend response
+            const errorMsg =
+                error.response?.data?.errors?.[0] ||   // our custom errors array
+                error.response?.data?.message ||       // fallback
+                error.message ||                       // generic
+                'Login failed. Please check your credentials.';
+
             toast.error(errorMsg);
-            throw error;
+            // Throw a standard Error so the component can catch it
+            throw new Error(errorMsg);
         }
     };
 

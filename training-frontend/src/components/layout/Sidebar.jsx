@@ -2,39 +2,9 @@ import React, { useContext } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { AuthContext } from '../../context/AuthContext';
-import {
-    Users, UserPlus, CheckSquare, Briefcase,
-    Calendar, CheckCircle, FileText, Shield,
-    Menu, X, LogOut, ShieldCheck
-} from 'lucide-react';
-
-const menuConfig = {
-    "Department Head": [
-        { name: "Nominators", path: "/dept/nominators", icon: Users },
-        { name: "Internal Trainers", path: "/dept/trainers", icon: UserPlus },
-        { name: "Approvals", path: "/dept/approvals", icon: CheckSquare },
-        { name: "Employees", path: "/dept/employees", icon: Briefcase },
-    ],
-    "Nominator": [
-        { name: "My Nominations", path: "/nominator/nominations", icon: FileText },
-        { name: "Nominate Employees", path: "/nominator/nominate", icon: UserPlus },
-        { name: "Correction Window", path: "/nominator/corrections", icon: Shield },
-    ],
-    "Trainer": [
-        { name: "Schedules", path: "/trainer/schedules", icon: Calendar },
-        { name: "Mark Attendance", path: "/trainer/attendance", icon: CheckCircle },
-    ],
-    "Safety": [
-        { name: "PIC Marks", path: "/safety/marks", icon: FileText },
-    ],
-    "Security": [
-        { name: "Issue Cards", path: "/security/issue", icon: Shield },
-        { name: "Correction Window", path: "/security/corrections", icon: CheckSquare },
-    ],
-    "Internal Trainer": [
-        { name: "Renewals", path: "/internal/renewals", icon: Calendar } // Ensure Calendar is imported from lucide-react
-    ]
-};
+import { Menu, X, LogOut } from 'lucide-react';
+import { menuConfig } from '../../config/menuConfig';
+import logo from '../../assets/logo.svg';
 
 const Sidebar = ({ isOpen, setIsOpen }) => {
     const { user, logout } = useContext(AuthContext);
@@ -60,42 +30,45 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
             variants={sidebarVariants}
             initial="open"
             animate={isOpen ? "open" : "closed"}
-            className="h-screen bg-slate-950 text-slate-300 flex flex-col flex-shrink-0 relative z-20"
+            className="h-screen bg-white text-slate-600 flex flex-col flex-shrink-0 relative z-20 border-r border-slate-200 shadow-sm"
         >
+            {/* Toggle Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="absolute -right-3 top-8 bg-indigo-600 text-white rounded-full p-1.5 shadow-lg shadow-indigo-500/30 hover:bg-indigo-500 transition-colors z-50 border-4 border-slate-50"
+                className="absolute -right-3 top-8 bg-white border border-slate-200 text-slate-500 rounded-full p-1.5 shadow-md hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 transition-all z-50"
             >
                 {isOpen ? <X size={16} /> : <Menu size={16} />}
             </button>
 
-            <div className="p-7 flex items-center space-x-3 h-24 overflow-hidden border-b border-white/5">
-                <ShieldCheck className="flex-shrink-0 text-indigo-500" size={32} />
-                <motion.span variants={linkVariants} className="font-extrabold text-2xl text-white tracking-tight whitespace-nowrap">
+            {/* Header / Logo */}
+            <div className="p-7 flex items-center space-x-3 h-24 overflow-hidden border-b border-slate-100">
+                <img src={logo} alt="TMS" className="w-24 h-24 object-contain flex-shrink-0" />
+                <motion.span variants={linkVariants} className="font-extrabold text-2xl text-slate-900 tracking-tight whitespace-nowrap">
                     TMS.
                 </motion.span>
             </div>
 
+            {/* Menu Items */}
             <motion.div
                 variants={linkContainerVariants}
                 className="flex-1 overflow-y-auto py-6 flex flex-col gap-2 px-4"
             >
-                {menus.map((item, index) => {
+                {menus.map((item) => {
                     const Icon = item.icon;
                     return (
                         <NavLink
-                            key={index}
+                            key={item.path}
                             to={item.path}
                             className={({ isActive }) =>
                                 `flex items-center p-3.5 rounded-xl transition-all duration-200 overflow-hidden group ${
                                     isActive
-                                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                                        : 'hover:bg-white/5 hover:text-white'
+                                        ? 'bg-indigo-50 text-indigo-600 shadow-sm font-semibold'
+                                        : 'hover:bg-slate-100 hover:text-slate-900 font-medium'
                                 }`
                             }
                         >
                             <Icon size={22} className="flex-shrink-0 min-w-[22px]" />
-                            <motion.span variants={linkVariants} className="ml-4 font-semibold whitespace-nowrap">
+                            <motion.span variants={linkVariants} className="ml-4 whitespace-nowrap">
                                 {item.name}
                             </motion.span>
                         </NavLink>
@@ -103,19 +76,21 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
                 })}
             </motion.div>
 
-            <div className="p-5 border-t border-white/5">
-                <div className="flex items-center overflow-hidden mb-4 p-2 bg-white/5 rounded-xl">
-                    <div className="w-10 h-10 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 uppercase font-bold text-lg">
-                        {user?.email[0]}
+            {/* User Profile & Logout */}
+            <div className="p-5 border-t border-slate-100">
+                <div className="flex items-center overflow-hidden mb-4 p-2 bg-slate-50 border border-slate-100 rounded-xl">
+                    <div className="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0 uppercase font-bold text-lg">
+                        {user?.email ? user.email[0].toUpperCase() : '?'}
                     </div>
                     <motion.div variants={linkVariants} className="ml-3 flex flex-col">
-                        <span className="text-sm font-bold text-white truncate w-36">{user?.role}</span>
-                        <span className="text-xs text-slate-400 truncate w-36">{user?.department} Dept</span>
+                        <span className="text-sm font-bold text-slate-900 truncate w-36">{user?.role || 'User'}</span>
+                        <span className="text-xs text-slate-500 truncate w-36">{user?.department || ''} Dept</span>
                     </motion.div>
                 </div>
+
                 <button
                     onClick={logout}
-                    className="flex items-center p-3.5 w-full text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 rounded-xl transition-all overflow-hidden font-semibold group"
+                    className="flex items-center p-3.5 w-full text-slate-600 hover:bg-rose-50 hover:text-rose-600 rounded-xl transition-all overflow-hidden font-medium group"
                 >
                     <LogOut size={22} className="flex-shrink-0 group-hover:-translate-x-1 transition-transform" />
                     <motion.span variants={linkVariants} className="ml-4 whitespace-nowrap">

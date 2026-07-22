@@ -23,15 +23,25 @@ api.interceptors.response.use(
         const message =
             error.response?.data?.errors?.[0] || 'Something went wrong';
 
-        if (error.config?.url !== '/auth/login') {
+        // Check if the failing request was the login request
+        const isLoginRequest = error.config?.url?.includes('/auth/login');
+
+        // Show toast for all errors EXCEPT login errors
+        // (because AuthContext already shows a toast for login errors)
+        if (!isLoginRequest) {
             toast.error(message);
         }
 
+        // Handle 401 Unauthorized
         if (error.response?.status === 401) {
-            // Only clear localStorage if you're still using it elsewhere
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            window.location.href = '/login';
+            // Only clear storage and hard redirect if it's NOT a login request
+            if (!isLoginRequest) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login';
+            }
+            // If it IS a login request, do nothing here.
+            // Let the error pass down to AuthContext/Login.jsx to show the inline error and toast.
         }
 
         return Promise.reject(error);

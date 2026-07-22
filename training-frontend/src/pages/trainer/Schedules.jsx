@@ -306,9 +306,9 @@ const Schedules = () => {
                             <h3 className="text-xl font-bold text-slate-800 mb-2">Bulk Upload via Excel</h3>
                             <p className="text-sm text-slate-500 mb-6">
                                 Upload an Excel file with the following columns (in order):
-                                <span className="block text-xs font-mono bg-slate-100 p-2 rounded mt-1">
+                                {/*<span className="block text-xs font-mono bg-slate-100 p-2 rounded mt-1">
                                     Sr no, Training Name, Trainer Name, Training Type, Training Date (YYYY-MM-DD), Training Time (HH:MM:SS AM/PM), Nomination Last Date (YYYY-MM-DD), Location, Capacity
-                                </span>
+                                </span>*/}
                             </p>
 
                             {/* File Input */}
